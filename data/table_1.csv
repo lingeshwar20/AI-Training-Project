@@ -1,0 +1,5 @@
+Field zone,Soil moisture,Rain forecast,System flag
+North A,21%,No rain,Review irrigation
+North B,31%,Light rain,Monitor
+South A,18%,Heavy rain,Recheck after rain
+South B,27%,No rain,Monitor

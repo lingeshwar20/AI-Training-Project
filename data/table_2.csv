@@ -1,0 +1,8 @@
+0,1
+Term,Meaning
+NDVI,Normalized Difference Vegetation Index; an indicator derived from red and near-infrared
+NIR,Near-infrared; a wavelength region strongly reflected by healthy green vegetation.
+Remote sensing,Collecting information about an object or area without direct physical contact.
+Volumetric soil moisture,"The volume of water in a given volume of soil, often expressed as a percentage."
+Reranking,Reordering retrieved passages according to their relevance to a user query.
+Hybrid retrieval,"Combining different search methods, such as keyword and vector search."

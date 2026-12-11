@@ -1,0 +1,15 @@
+langchain-text-splitters
+chromadb
+langchain-chroma
+langchain-community
+langchain-openai
+python-dotenv
+langchain_huggingface
+rank-bm25 
+langchain-classic
+docling
+docling-serve
+sentence-transformers
+langfuse
+langchain-google-genai
+langchain-tavily
