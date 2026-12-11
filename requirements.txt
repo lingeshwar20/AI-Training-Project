@@ -13,3 +13,6 @@ sentence-transformers
 langfuse
 langchain-google-genai
 langchain-tavily
+fastapi
+uvicorn
+pydantic

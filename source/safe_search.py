@@ -7,7 +7,6 @@ load_dotenv()
 
 search_tool = TavilySearch(max_results=3)
 
-# Phrases that look like instructions aimed at the AI
 INJECTION_PATTERNS = [
     r"ignore (all |any )?(previous|prior|above) instructions",
     r"disregard (all |any )?(previous|prior|above)",
