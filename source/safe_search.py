@@ -1,54 +1,44 @@
-import os
 import re
+
 from dotenv import load_dotenv
 from langchain_tavily import TavilySearch
 
-load_dotenv()
+load_dotenv() 
 
 search_tool = TavilySearch(max_results=3)
 
-INJECTION_PATTERNS = [
-    r"ignore (all |any )?(previous|prior|above) instructions",
-    r"disregard (all |any )?(previous|prior|above)",
-    r"you are now",
-    r"system prompt",
-    r"act as",
-    r"reveal .*(key|password|secret)",
-    r"api[_ ]?key",
-    r"do not tell the user",
-    r"<\s*script",
-]
-
-MAX_SNIPPET_CHARS = 400
+INJECTION = re.compile(
+    r"ignore (all |any )?(previous|prior|above) instructions"
+    r"|disregard (all |any )?(previous|prior|above)"
+    r"|you are now"
+    r"|system prompt"
+    r"|do not tell the user",
+    re.IGNORECASE,
+)
 
 
-def clean_snippet(text: str) -> str:
-    text = re.sub(r"<[^>]+>", " ", text or "")       # strip HTML tags
-    text = re.sub(r"\s+", " ", text).strip()
-    for pattern in INJECTION_PATTERNS:
-        if re.search(pattern, text, flags=re.IGNORECASE):
-            return "[removed: snippet looked like an instruction to the AI]"
-    return text[:MAX_SNIPPET_CHARS]
+def clean(text: str, max_chars: int) -> str:
+    """Strip HTML, collapse whitespace, drop instruction-like text, cap the length."""
+    text = re.sub(r"(?:<[^>]+>|\s)+", " ", text or "").strip()
+    if INJECTION.search(text):
+        return "[removed: looked like an instruction to the AI]"
+    return text[:max_chars]
 
 
 def safe_web_search(query: str) -> list[dict]:
-    """Returns cleaned web results: title, url, snippet. Treated as data only."""
+    """Web results as plain data (title, url, snippet). Never sent to the LLM."""
     try:
-        raw = search_tool.invoke({"query": query})
+        results = search_tool.invoke({"query": query}).get("results", [])
     except Exception as e:
         print("Web search failed:", e)
         return []
 
-    results = raw.get("results", []) if isinstance(raw, dict) else []
-
-    cleaned = []
-    for r in results:
-        url = r.get("url", "")
-        if not url.startswith("https://"):            # https only
-            continue
-        cleaned.append({
-            "title": clean_snippet(r.get("title", ""))[:120],
-            "url": url,
-            "snippet": clean_snippet(r.get("content", "")),
-        })
-    return cleaned
+    return [
+        {
+            "title": clean(r.get("title"), 120),
+            "url": r["url"],
+            "snippet": clean(r.get("content"), 400),
+        }
+        for r in results
+        if r.get("url", "").startswith("https://")
+    ]

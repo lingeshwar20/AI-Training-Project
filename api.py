@@ -15,11 +15,6 @@ class Question(BaseModel):
     use_web: bool = True
 
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-
 @app.post("/ask")
 def ask_endpoint(body: Question):
     return ask(body.question, use_web=body.use_web)

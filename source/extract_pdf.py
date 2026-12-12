@@ -1,112 +1,55 @@
-
-import os
-
-from docling.document_converter import (
-    DocumentConverter,
-    PdfFormatOption
-)
+from pathlib import Path
 
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
-
+from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling_core.types.doc import PictureItem, TableItem
 
-pdf_path = "data/Multimodal sample.pdf"
-
-output_dir = "data"
-image_dir = "data/extracted_images"
-
-os.makedirs(output_dir, exist_ok=True)
-os.makedirs(image_dir, exist_ok=True)
+PDF_PATH = Path("data/Multimodal sample.pdf")
+OUTPUT_DIR = Path("data")
+IMAGE_DIR = OUTPUT_DIR / "extracted_images"
 
 
-pipeline_options = PdfPipelineOptions(
-    do_ocr=True,
-    do_table_structure=True,
-    generate_picture_images=True,
-    generate_page_images=True,
-    images_scale=1.0,
-    do_picture_classification=True,
-    do_picture_description=True
-)
+def convert_pdf(pdf_path):
+    options = PdfPipelineOptions(
+        generate_picture_images=True,
+        do_picture_classification=True,
+        do_picture_description=True,
+    )
+    converter = DocumentConverter(
+        format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
+    )
+    return converter.convert(pdf_path).document
 
 
-converter = DocumentConverter(
-    format_options={
-        InputFormat.PDF: PdfFormatOption(
-            pipeline_options=pipeline_options
-        )
-    }
-)
+def save_pictures_and_tables(doc):
+    pictures = tables = 0
 
-print("Starting PDF conversion...")
+    for element, _ in doc.iterate_items():
+        if isinstance(element, PictureItem):
+            pictures += 1
+            image = element.get_image(doc)
+            if image is not None:
+                image.save(IMAGE_DIR / f"picture_{pictures}.png")
 
-result = converter.convert(pdf_path)
-
-doc = result.document
-
-print("PDF converted successfully!")
-markdown_content = doc.export_to_markdown()
-
-output_file = os.path.join(
-    output_dir,
-    "extracted_content.md"
-)
-
-with open(output_file, "w", encoding="utf-8") as file:
-    file.write(markdown_content)
-
-print("Markdown file saved!")
-
-picture_count = 0
-table_count = 0
-
-
-for element, level in doc.iterate_items():
-
-   
-    if isinstance(element, PictureItem):
-
-        picture_count += 1
-
-        image = element.get_image(doc)
-
-        if image is not None:
-
-            image_path = os.path.join(
-                image_dir,
-                f"picture_{picture_count}.png"
+        elif isinstance(element, TableItem):
+            tables += 1
+            element.export_to_dataframe(doc).to_csv(
+                OUTPUT_DIR / f"table_{tables}.csv", index=False
             )
 
-            image.save(image_path)
-
-            print("Picture saved:", image_path)
+    return pictures, tables
 
 
-    
-    elif isinstance(element, TableItem):
+if __name__ == "__main__":
+    IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 
-        table_count += 1
+    doc = convert_pdf(PDF_PATH)
 
-        df = element.export_to_dataframe(doc)
+    markdown_file = OUTPUT_DIR / "extracted_content.md"
+    markdown_file.write_text(doc.export_to_markdown(), encoding="utf-8")
 
-        table_path = os.path.join(
-            output_dir,
-            f"table_{table_count}.csv"
-        )
+    pictures, tables = save_pictures_and_tables(doc)
 
-        df.to_csv(table_path, index=False)
-
-        print("Table saved:", table_path)
-
-print("\n========== EXTRACTION SUMMARY ==========")
-
-print("Total pages:", len(doc.pages))
-print("Total pictures:", picture_count)
-print("Total tables:", table_count)
-
-print("Markdown file:", output_file)
-
-print("========================================")
-
-print("PDF extraction completed!")
+    print(f"Pages: {len(doc.pages)} | Pictures: {pictures} | Tables: {tables}")
+    print(f"Markdown saved to {markdown_file}")
